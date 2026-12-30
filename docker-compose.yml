@@ -1,27 +1,60 @@
 services:
   mongo:
     image: mongo:latest
-    container_name: mongo
+    container_name: payment-mongo
     restart: always
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD: admin123
     ports:
-      - "27017:27017"
+      - "27018:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
     networks:
       - payment-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  payment:
-    image: payment
-    container_name: pay123
+  payment-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: payment-service:latest
+    container_name: payment-service
     restart: always
     ports:
       - "8088:8088"
+    environment:
+      SPRING_DATA_MONGODB_URI: mongodb://testUser:testUser@mongo:27017/test
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
     networks:
       - payment-network
 
+  payment-gui:
+    build:
+      context: ./gui
+      dockerfile: Dockerfile
+    image: payment-gui:latest
+    container_name: payment-gui
+    restart: always
+    ports:
+      - "5001:5000"
+    environment:
+      PAYMENT_API_URL: http://payment-service:8088
+    depends_on:
+      - payment-service
+    networks:
+      - payment-network
+
+volumes:
+  mongo_data:
+
 networks:
   payment-network:
-    external: true
+    driver: bridge

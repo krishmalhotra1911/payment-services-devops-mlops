@@ -1,0 +1,30 @@
+name: Payment Services CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-containerize:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build & Package Spring Boot JAR
+        run: mvn clean package -DskipTests
+
+      - name: Build Docker Images (Payment Service & Python GUI)
+        run: |
+          docker build -t payment-service:${{ github.sha }} .
+          docker build -t payment-gui:${{ github.sha }} ./gui

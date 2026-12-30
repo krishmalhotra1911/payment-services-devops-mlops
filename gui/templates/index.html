@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment Services — DevOps & MLOps Console</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --primary: #3b82f6;
+      --danger: #ef4444;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: #1f2937; font-size: 0.85rem; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+    .dot.up { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .dot.down { background: var(--danger); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card h2 { margin: 0 0 12px 0; font-size: 1.05rem; color: #e5e7eb; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
+    input, select { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid #374151; background: #0f172a; color: var(--text); font-size: 0.9rem; }
+    button { margin-top: 14px; padding: 9px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; background: var(--primary); color: white; }
+    button:hover { opacity: 0.92; }
+    button.green { background: var(--accent); color: #052e16; }
+    button.red { background: var(--danger); }
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+    .console { margin-top: 22px; background: #020617; border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .console-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 0.84rem; color: #a7f3d0; max-height: 280px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    a { color: #60a5fa; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Payment Services — Containerized GUI</h1>
+      <div class="subtitle">3-Container Architecture: Python Flask GUI → Spring Boot REST API (<code>{{ api_url }}</code>) → MongoDB</div>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <div class="badge"><span id="status-dot" class="dot"></span><span id="status-text">Checking API...</span></div>
+      <button onclick="checkStatus()" style="margin-top:0;">Refresh Status</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Add Card -->
+    <div class="card">
+      <h2>1. Add Credit Card</h2>
+      <label>Card Number (16 digits)</label>
+      <input id="add-cardNumber" value="4567456745674567" />
+      <label>Card Holder</label>
+      <input id="add-cardHolder" value="Krish Malhotra" />
+      <div class="row">
+        <div>
+          <label>Card Type</label>
+          <select id="add-cardType">
+            <option value="Visa">Visa</option>
+            <option value="MasterCard">MasterCard</option>
+            <option value="RuPay">RuPay</option>
+          </select>
+        </div>
+        <div>
+          <label>CVV</label>
+          <input id="add-cvv" value="999" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Expiry Date</label>
+          <input id="add-expiry" value="2028-12-31" />
+        </div>
+        <div>
+          <label>Initial Balance (₹)</label>
+          <input id="add-balance" type="number" value="25000" />
+        </div>
+      </div>
+      <button class="green" onclick="addCard()">Add Card</button>
+    </div>
+
+    <!-- Initiate Payment & Verify OTP -->
+    <div class="card">
+      <h2>2. Initiate Payment & Verify OTP</h2>
+      <label>Card Number</label>
+      <input id="pay-cardNumber" value="4567456745674567" />
+      <div class="row">
+        <div>
+          <label>Card Type</label>
+          <input id="pay-cardType" value="Visa" />
+        </div>
+        <div>
+          <label>CVV</label>
+          <input id="pay-cvv" value="999" />
+        </div>
+      </div>
+      <label>Amount (₹)</label>
+      <input id="pay-amount" type="number" value="1500" />
+      <button onclick="initiatePayment()">Initiate Payment</button>
+
+      <hr style="border-color: var(--border); margin: 16px 0;" />
+      <div class="row">
+        <div>
+          <label>Transaction ID</label>
+          <input id="verify-txId" placeholder="Auto-filled on initiate" />
+        </div>
+        <div>
+          <label>OTP</label>
+          <input id="verify-otp" placeholder="Check API response / logs" />
+        </div>
+      </div>
+      <button class="green" onclick="verifyOtp()">Verify OTP</button>
+      <button onclick="fraudCheck()" style="background:#8b5cf6;">Fraud Check</button>
+    </div>
+
+    <!-- Top-up & Refund -->
+    <div class="card">
+      <h2>3. Top-up, Refund & History</h2>
+      <label>Card Number (Top-up / History)</label>
+      <input id="ops-cardNumber" value="4567456745674567" />
+      <label>Top-up Amount (₹)</label>
+      <input id="ops-topupAmount" type="number" value="5000" />
+      <div class="row">
+        <button class="green" onclick="topupCard()">Top-up Card</button>
+        <button onclick="getHistory()">Get History</button>
+      </div>
+
+      <hr style="border-color: var(--border); margin: 16px 0;" />
+      <label>Transaction ID (for Refund)</label>
+      <input id="ops-refundTxId" placeholder="Paste Transaction ID" />
+      <button class="red" onclick="refundTx()">Process Refund</button>
+    </div>
+  </div>
+
+  <!-- All Cards Table -->
+  <div class="card" style="margin-top: 18px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="margin:0;">Stored Credit Cards</h2>
+      <button onclick="loadCards()" style="margin-top:0;">Load All Cards</button>
+    </div>
+    <div id="cards-table-wrap" style="overflow-x:auto;"></div>
+  </div>
+
+  <!-- API Response Console -->
+  <div class="console">
+    <div class="console-header">
+      <strong>API Response Console</strong>
+      <span id="http-status" style="font-size:0.85rem; color:var(--muted);">Ready</span>
+    </div>
+    <pre id="output">Click any action above to see live JSON responses from Payment Service.</pre>
+  </div>
+
+  <script>
+    async function callApi(path, method = "GET", body = null) {
+      const opts = { method, headers: { "Content-Type": "application/json" } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      const json = await res.json();
+      document.getElementById("http-status").textContent = `HTTP ${json.status_code || res.status}`;
+      document.getElementById("output").textContent = JSON.stringify(json, null, 2);
+      return json;
+    }
+
+    async function checkStatus() {
+      const dot = document.getElementById("status-dot");
+      const text = document.getElementById("status-text");
+      try {
+        const res = await fetch("/api/status");
+        const json = await res.json();
+        if (json.ok) {
+          dot.className = "dot up";
+          text.textContent = "Payment API: Online";
+        } else {
+          dot.className = "dot down";
+          text.textContent = "Payment API: Error";
+        }
+      } catch (e) {
+        dot.className = "dot down";
+        text.textContent = "Payment API: Offline";
+      }
+    }
+
+    async function addCard() {
+      const payload = {
+        cardNumber: document.getElementById("add-cardNumber").value,
+        cardHolder: document.getElementById("add-cardHolder").value,
+        cardType: document.getElementById("add-cardType").value,
+        cvv: document.getElementById("add-cvv").value,
+        expiryDate: document.getElementById("add-expiry").value,
+        balance: parseFloat(document.getElementById("add-balance").value),
+        createdBy: "admin",
+        updatedBy: "admin"
+      };
+      await callApi("/api/cards", "POST", payload);
+      loadCards();
+    }
+
+    async function loadCards() {
+      const json = await callApi("/api/cards", "GET");
+      const wrap = document.getElementById("cards-table-wrap");
+      if (!json.ok || !Array.isArray(json.data) || json.data.length === 0) {
+        wrap.innerHTML = "<p style='color:var(--muted); font-size:0.88rem;'>No cards found.</p>";
+        return;
+      }
+      let html = "<table><tr><th>Card Number</th><th>Holder</th><th>Type</th><th>Expiry</th><th>Balance</th><th>Action</th></tr>";
+      for (const c of json.data) {
+        html += `<tr>
+          <td>${c.cardNumber || ""}</td>
+          <td>${c.cardHolder || ""}</td>
+          <td>${c.cardType || ""}</td>
+          <td>${c.expiryDate || ""}</td>
+          <td>₹${c.balance ?? ""}</td>
+          <td><button class="red" style="margin-top:0; padding:5px 10px;" onclick="deleteCard('${c.cardNumber}')">Delete</button></td>
+        </tr>`;
+      }
+      html += "</table>";
+      wrap.innerHTML = html;
+    }
+
+    async function deleteCard(cardNumber) {
+      await callApi(`/api/cards/${cardNumber}`, "DELETE");
+      loadCards();
+    }
+
+    async function initiatePayment() {
+      const payload = {
+        cardNumber: document.getElementById("pay-cardNumber").value,
+        cardType: document.getElementById("pay-cardType").value,
+        cvv: document.getElementById("pay-cvv").value,
+        amount: parseFloat(document.getElementById("pay-amount").value)
+      };
+      const json = await callApi("/api/payment/initiate", "POST", payload);
+      if (json.ok && json.data) {
+        if (json.data.id) document.getElementById("verify-txId").value = json.data.id;
+        if (json.data.transactionId) document.getElementById("verify-txId").value = json.data.transactionId;
+        if (json.data.otp) document.getElementById("verify-otp").value = json.data.otp;
+      }
+    }
+
+    async function verifyOtp() {
+      const payload = {
+        transactionId: document.getElementById("verify-txId").value,
+        otp: document.getElementById("verify-otp").value
+      };
+      await callApi("/api/payment/verify", "POST", payload);
+      loadCards();
+    }
+
+    async function fraudCheck() {
+      const txId = document.getElementById("verify-txId").value;
+      await callApi(`/api/payment/fraud-check/${txId}`, "GET");
+    }
+
+    async function topupCard() {
+      const payload = {
+        cardNumber: document.getElementById("ops-cardNumber").value,
+        amount: parseFloat(document.getElementById("ops-topupAmount").value),
+        updatedBy: "admin"
+      };
+      await callApi("/api/cards/topup", "PUT", payload);
+      loadCards();
+    }
+
+    async function getHistory() {
+      const card = document.getElementById("ops-cardNumber").value;
+      await callApi(`/api/payment/history/${card}`, "GET");
+    }
+
+    async function refundTx() {
+      const txId = document.getElementById("ops-refundTxId").value;
+      await callApi("/api/payment/refund", "POST", { transactionId: txId });
+      loadCards();
+    }
+
+    checkStatus();
+    loadCards();
+  </script>
+</body>
+</html>
